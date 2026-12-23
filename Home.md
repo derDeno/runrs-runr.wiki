@@ -4,11 +4,10 @@ runrs-runr betreibt GitHub-Actions-Runner auf eigenen Linux- und macOS-Hosts. Ei
 
 ## Inbetriebnahme
 
-1. [GitHub-App und Runner-Gruppen vorbereiten](GitHub-App-und-Workflows). Beginne mit einem privaten Test-Repository pro Organisation.
-2. [Controller installieren](Controller-installieren). Richte das Dashboard, die Webhook-Route und den privaten HTTPS-Zugang für Agenten ein.
-3. [Linux-Agent](Linux-Agent-installieren) oder [macOS-Agent](macOS-Agent-installieren) installieren und den Host im Controller freigeben.
-4. [Runner-Profil wählen](Runner-Profile) und den manuellen Test-Workflow aus der GitHub-Anleitung starten.
-5. [Caches und Ressourcen](Caches-und-Ressourcen) einstellen. Für Wartung, Sicherung und Updates siehe [Betrieb und Updates](Betrieb-und-Updates).
+1. [Controller installieren](Controller-installieren). Starte das veröffentlichte Image mit einem Port und einem persistenten Volume. Lege das Admin-Konto innerhalb von 15 Minuten im Browser an.
+2. [GitHub verbinden](GitHub-App-und-Workflows). Wähle im Controller die Organisationen, privaten Repositories und Runner-Gruppen aus.
+3. [Runner-Profil wählen](Runner-Profile) und in der Weboberfläche einen Host anlegen. Installiere den [Linux-Agent](Linux-Agent-installieren) oder [macOS-Agent](macOS-Agent-installieren) mit dem heruntergeladenen Paket.
+4. Bestätige den Host, aktiviere die Jobstarts und führe einen [manuellen Test-Workflow](GitHub-App-und-Workflows#einen-job-manuell-ausprobieren) aus.
 
 ## Nachschlagen
 
@@ -16,6 +15,8 @@ runrs-runr betreibt GitHub-Actions-Runner auf eigenen Linux- und macOS-Hosts. Ei
 | --- | --- |
 | Aufgaben der Komponenten, FIFO und JIT | [Architektur und Jobablauf](Architektur-und-Jobablauf) |
 | Welche Tools und Plattformen ein Runner mitbringt | [Runner-Profile](Runner-Profile) |
-| Job wartet, Agent ist offline oder Builds scheitern | [Fehlerbehebung](Fehlerbehebung) |
+| Slots, Ressourcen und Cache-Grenzen | [Caches und Ressourcen](Caches-und-Ressourcen) |
+| Updates, Backup und Wiederherstellung | [Betrieb und Updates](Betrieb-und-Updates) |
+| Ersteinrichtung geschlossen, Agent offline oder Job wartet | [Fehlerbehebung](Fehlerbehebung) |
 
-Docker-Images liegen in [GitHub Packages](https://github.com/users/derDeno/packages?repo_name=runrs-runr). Native Agenten, Controller-Werkzeuge und die originalen GitHub-Actions-Runner-Archive findest du unter [Releases → Assets](https://github.com/derDeno/runrs-runr/releases). Für die beschriebenen Beispiele verwende den veröffentlichten Entwicklungsstand aus [dev](https://github.com/derDeno/runrs-runr/tree/dev).
+Docker-Images liegen in [GitHub Packages](https://github.com/users/derDeno/packages?repo_name=runrs-runr). Native Agenten, Controller-Werkzeuge und die originalen GitHub-Actions-Runner-Archive findest du unter [Releases → Assets](https://github.com/derDeno/runrs-runr/releases). Die Web-Einrichtung ist im veröffentlichten Dev-Build `0.1.0-dev-gb677df48cb9f` enthalten. [Zugehöriges Release](https://github.com/derDeno/runrs-runr/releases/tag/runrs-runr-0.1.0-dev-gb677df48cb9f)

@@ -1,39 +1,30 @@
-## GitHub-App konfigurieren
+## GitHub-App im Controller verbinden
 
-1. Erstelle eine GitHub-App. Eine installierbare App kann mehrere Organisationen bedienen, oder du konfigurierst je Organisation eine eigene App. Für den Pilotmodus ist je Organisation eine Installation vorgesehen.
-2. Aktiviere Webhooks und setze als URL `https://ci-webhooks.example.net/webhooks/github/<app-name>`. `<app-name>` entspricht exakt `apps[].name` in `config/github.json`. Setze ein eigenes Webhook-Secret pro App und hinterlege denselben Wert in der dafür referenzierten Datei auf dem Controller.
-3. Vergib unter **Repository permissions** `Actions: Read-only` und abonniere **Workflow job**. Für tatsächliche JIT-Starts vergib zusätzlich unter **Organization permissions** `Self-hosted runners: Read and write`. Installiere die App in jeder vorgesehenen Organisation. Wähle die erlaubten privaten Test-Repositories aus. Wenn du einer schon installierten App neue Berechtigungen gibst, bestätige diese für die jeweilige Installation in GitHub.
-4. Generiere und lade den privaten App-Schlüssel herunter. Hinterlege ihn auf dem Controller als separate PEM-Datei. Verwende die **Client ID**, nicht die Installations-ID, für `apps[].client_id`.
-5. Lege unter **Organization Settings → Actions → Runner groups** in jeder Organisation eine eigene Pilotgruppe an, zum Beispiel `runrs-runr-pilot`. Stelle den Repository-Zugang auf **Selected repositories**, wähle genau die für diese Installation vorgesehenen privaten Repositories und lass den Zugang für öffentliche Repositories deaktiviert. Verwende die Gruppe für runrs-runr.
+Öffne **Administration → Controller setup → GitHub Apps and organizations**. Die Auswahl der Organisationen, Repository-IDs und Runner-Gruppen erfolgt über die GitHub-API. Beginne mit einem privaten Test-Repository je Organisation.
 
-[GitHub-App-Konfiguration](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app) · [Webhook-Ereignis](https://docs.github.com/en/webhooks/webhook-events-and-payloads#workflow_job) · [Runner-Gruppen](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/manage-access) · [JIT-API](https://docs.github.com/en/rest/actions/self-hosted-runners#create-configuration-for-a-just-in-time-runner-for-an-organization)
+### Neue App erstellen
 
-## Einstellungen am Controller
+1. Speichere unter **Network** die öffentliche HTTPS-Origin für den Webhook. Der HTTPS-Proxy leitet `POST /webhooks/github/*` an den HTTP-Port des Controllers. [Controller-Netzwerk](Controller-installieren#netzwerk-in-der-weboberfläche-einstellen)
+2. Öffne **Create a GitHub App**. Gib einen App-Namen ein und wähle optional eine Organisation als Eigentümerin. Möchtest du dieselbe App außerhalb ihres Eigentümerkontos installieren, aktiviere **Allow installation in other organizations**. Mit **Prepare GitHub registration → Continue to GitHub** gelangst du zu GitHub.
+3. Bestätige dort die Registrierung und kehre zum Controller zurück. Die Weboberfläche speichert die von GitHub erhaltene App-Konfiguration. Der Controller fordert **Actions: read**, **Self-hosted runners: write** für die Organisation und das Webhook-Ereignis **Workflow job** an.
+4. Klicke neben der App auf **Install on GitHub**. Installiere und bestätige sie in jeder vorgesehenen Organisation und begrenze den Zugriff auf die gewünschten privaten Repositories. Eine App kann mehrere Installationen haben. Du kannst auch je Organisation eine eigene App verbinden. [GitHub-App aus einem Manifest erstellen](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest)
 
-Kopiere [examples/github.json](https://github.com/derDeno/runrs-runr/blob/dev/examples/github.json) nach `config/github.json`. Ersetze sämtliche Beispielwerte.
+### Bestehende App importieren
 
-| Feld | Inhalt |
-| --- | --- |
-| `profiles` | Abbildung von Profilname auf GitHub-Label, etwa `"general": "rr-general"`. Jedes aktivierte Pilotprofil braucht ein eigenes `rr-`-Label. |
-| `apps[].name` | Eindeutiger Bezeichner in der Webhook-URL und in der Konfiguration. |
-| `client_id`, `private_key_file`, `webhook_secret_file` | Client-ID und Dateipfade des App-Schlüssels und Webhook-Secrets. |
-| `installations[].id`, `organization` | Numerische GitHub-App-Installations-ID und GitHub-Login der Organisation. Die ID findest du in der URL der Installationsverwaltung. |
-| `runner_group_id` | Numerische ID der Pilotgruppe dieser Organisation. Der Workflow verwendet dagegen den **Namen** der Gruppe. |
-| `repositories[]` | Numerische ID und kurzer Repository-Name je erlaubtem Repo. Die Repository-Auswahl der GitHub-Gruppe und die effektive Freigabe am Controller müssen zusammenpassen. |
-| `admin_password_file`, `sync_interval` | Datei mit dem Passwort für das Dashboard-Konto `admin` und Abstand für REST-Abgleiche. Ohne Angabe beträgt das Intervall eine Minute. |
+Öffne **Import an existing GitHub App** und gib den lokalen App-Namen, die **Client ID**, den privaten PEM-Schlüssel und das Webhook-Secret ein. Mit **Verify and save App** prüfst du den Schlüssel und speicherst die Verbindung. Verwende beim Ersetzen der Zugangsdaten denselben lokalen App-Namen.
 
-Dazu kommen die Installations-IDs, Hostnamen und Planungsbudgets in `config/pilot.json`. Die CLI kann die numerischen IDs anzeigen, wenn dein GitHub-Konto die Abfragen ausführen darf:
+Prüfe in GitHub **Actions: Read-only**, **Self-hosted runners: Read and write** auf Organisationsebene und die aktive **Workflow job**-Subscription. Setze dort auch die vom Controller angezeigte Webhook-URL und das gleiche Secret. Falls du einer bereits installierten App neue Rechte gibst, bestätige diese für die jeweilige Installation in GitHub. [GitHub-App-Einstellungen](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration) · [Webhook-Ereignis](https://docs.github.com/en/webhooks/webhook-events-and-payloads#workflow_job)
 
-```sh
-gh api repos/ORG/REPO --jq '.id'
-gh api orgs/ORG/actions/runner-groups --paginate --jq '.runner_groups[] | [.id, .name] | @tsv'
-```
+## Repositories und Runner-Gruppen auswählen
 
-Nach Änderungen an den JSON-Dateien starte den Controller neu. Prüfe in **Administration** den Zugriff und die Repository-Auswahl je Installation. Unter **Advanced → Recent deliveries** in der App kannst du GitHubs Webhook-Antworten prüfen. [Controller installieren](Controller-installieren)
+1. Klicke im Controller auf **Choose organization**, wähle die Installation und lade über **Load repositories and runner groups** ihre Repositories und Gruppen.
+2. Markiere die privaten Repositories, die über runrs-runr bauen sollen. Wähle **Create a new private group** und gib einen Namen ein, zum Beispiel `runrs-runr`. Alternativ wähle eine bestehende Gruppe. Diese muss **Selected repositories** verwenden, öffentliche Repositories ausschließen und exakt zu der Auswahl im Controller passen.
+3. Speichere mit **Save organization and runner group**. Wiederhole die Auswahl für jede Organisation. Prüfe in **Administration → Test connection** den API-Zugriff. Unter **Advanced → Recent deliveries** in der GitHub-App kannst du Webhook-Zustellungen prüfen. [Runner-Gruppen auf GitHub](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/manage-access)
 
 ## Einen Job manuell ausprobieren
 
-Lege in einem freigegebenen privaten Repository `.github/workflows/runrs-runr-smoke.yml` an. Für den manuellen Start muss der Workflow auf dem Default-Branch verfügbar sein. Passe den Gruppennamen an das jeweilige Repository an. Bei `labels` steht genau das eine Profil-Label. Zusätzliche Labels wie `self-hosted`, `Linux` oder `ARM64` machen den Job für die JIT-Bereitstellung durch runrs-runr ungeeignet.
+1. Stelle sicher, dass ein privates Repository ausgewählt ist und ein genehmigter Host das gewünschte Profil meldet. Klicke in **Administration** auf **Resume starts**, wenn du Jobs freigeben willst.
+2. Kopiere unter **Controller setup → Run a test job** das Workflow-Beispiel für deine Organisation oder verwende den Ausschnitt unten. Speichere ihn als `.github/workflows/runrs-runr-smoke.yml` auf dem Default-Branch des ausgewählten privaten Repositories. Verwende den **Namen** der Runner-Gruppe und **ein** Profil-Label. Zusätzliche Labels wie `self-hosted`, `Linux` oder `ARM64` passen nicht zur JIT-Bereitstellung durch runrs-runr.
 
 ```yaml
 name: runrs-runr Smoke Test
@@ -43,7 +34,7 @@ permissions: {}
 jobs:
   smoke:
     runs-on:
-      group: runrs-runr-pilot
+      group: runrs-runr
       labels: rr-general
     timeout-minutes: 5
     steps:
@@ -51,8 +42,8 @@ jobs:
         run: uname -sm
 ```
 
-Prüfe in **Actions**, dass der Job auf dem neuen Runner startet. Kontrolliere in der Controller-Warteschlange die Job-ID, die Slot-Reservierung, den tatsächlichen Job und die abgeschlossene Bereinigung. Für den schlanken Linux-Runner nimm das konfigurierte Label, zum Beispiel `rr-linux`. Für Android und macOS verwende `rr-android` bzw. `rr-macos`, sobald die jeweiligen Hosts verfügbar sind.
+3. Starte den Job über **Actions → Run workflow**. Prüfe in **Job queue** den Eintrag, die Reservierung und nach dem Job die Bereinigung. Für andere Profile nutze `rr-linux`, `rr-android` oder `rr-macos` und aktiviere das jeweilige Profil vorher auf einem geeigneten Host. [Manueller Start in GitHub Actions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 
-**Zwei Organisationen auf einem Host prüfen.** Nutze in beiden Organisationen eine eigene passende Gruppe und dasselbe Label für dasselbe Profil. Begrenze den Host auf einen Slot. Starte zwei Jobs in der ersten Organisation und anschließend einen in der zweiten. Vergleiche die Reservierungen nach Jobzeit und prüfe, ob jede neue Reservierung erst nach der vorigen Bereinigung folgt. GitHub zeigt, welcher Job tatsächlich angenommen wurde. [Jobablauf und FIFO](Architektur-und-Jobablauf)
+**Zwei Organisationen auf einem Host prüfen.** Nutze je Organisation ihre eigene freigegebene Gruppe und für dieselbe Toolchain dasselbe Profil-Label. Begrenze den Host auf einen Slot. Starte zwei Jobs in der ersten Organisation und anschließend einen in der zweiten. Vergleiche die Reservierungen nach Jobzeit und prüfe, ob jede neue Reservierung erst nach der vorigen Bereinigung folgt. GitHub zeigt, welcher Job tatsächlich angenommen wurde. [Jobablauf und FIFO](Architektur-und-Jobablauf)
 
-**Bestehende Workflows umstellen.** Wähle für den kompletten Job das benötigte Profil. Ein General-Job kann Node-Build, Playwright und Docker in derselben Umgebung ausführen. Android- und iOS-Jobs erhalten ihr eigenes `runs-on`. Entferne Tool-Setup-Schritte erst nach dem Abgleich deiner im Repository gepinnten Versionen mit dem [Runner-Inventar](Runner-Profile). [GitHub-Dokumentation zum manuellen Start](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+**Bestehende Workflows umstellen.** Wähle für den kompletten Job das benötigte Profil. Ein General-Job kann Node-Build, Playwright und Docker in derselben Umgebung ausführen. Android- und iOS-Jobs erhalten ihr eigenes `runs-on`. Entferne Tool-Setup-Schritte erst nach dem Abgleich deiner im Repository gepinnten Versionen mit dem [Runner-Inventar](Runner-Profile).

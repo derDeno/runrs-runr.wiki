@@ -1,10 +1,16 @@
+## Ersteinrichtung und Netzwerk
+
+- **Setup window closed.** Solange noch kein Admin-Konto angelegt wurde, starte den Controller neu und lies den frischen Code mit `docker compose -f compose.controller.yaml exec -T runrs-runr-controller cat /state/.setup-code` aus. Das Fenster läuft 15 Minuten ab Controller-Start. Bei einem bereits eingerichteten Volume führt die Startseite zur Anmeldung.
+- **Setup-Seite lässt sich vom eigenen Rechner nicht öffnen.** Öffne sie lokal auf dem Docker-Host oder via SSH-Tunnel mit `http://localhost:8082/`. Prüfe bei abweichendem Port den veröffentlichten Port in Compose. Nach der Einrichtung kannst du einen privaten HTTPS-Zugang in **Controller setup → Network** setzen.
+- **Controller kann seinen Zustand nicht speichern.** Bei einem Bind Mount prüfe den Schreibzugriff des Container-Benutzers (UID `10001` bei Standard-Docker-Mapping) auf `/state`. [Controller installieren](Controller-installieren)
+
 ## Job läuft auf GitHub in die Warteschlange
 
 | Symptom | Prüfung |
 | --- | --- |
-| Job fehlt auch im Controller | Aktuelle Webhook-Zustellung und letzten REST-Abgleich ansehen. Installation und Repository-ID müssen in der Konfiguration stehen. Das gesendete Label muss genau einem Controller-Profil entsprechen. |
-| Job erscheint, aber ohne Reservierung | Prüfe Pilotmodus, **Resume starts**, freigegebene Installation, Runner-Gruppe und Host. `runs-on.labels` darf nur das einzelne `rr-`-Profil-Label enthalten. Ein Host mit passendem Profil muss online sein und genügend Budget für einen weiteren Job haben. |
-| Reservierung entsteht, aber kein Runner nimmt den Job an | Prüfe, ob die GitHub-Gruppe exakt die freigegebenen privaten Repositories enthält. Vergleiche den **Namen** der Gruppe im Workflow mit der **ID** in `github.json`. Prüfe im Agent-Log das lokale Image, Ressourcen und JIT-Start. |
+| Job fehlt auch im Controller | Aktuelle Webhook-Zustellung und letzten REST-Abgleich ansehen. Die Organisation und das Repository müssen unter **Controller setup** ausgewählt sein. Das gesendete Label muss genau einem Controller-Profil entsprechen. |
+| Job erscheint, aber ohne Reservierung | Prüfe **Resume starts**, freigegebene Installation, Runner-Gruppe und Host. `runs-on.labels` darf nur das einzelne `rr-`-Profil-Label enthalten. Ein Host mit passendem Profil muss online sein und genügend Budget für einen weiteren Job haben. |
+| Reservierung entsteht, aber kein Runner nimmt den Job an | Prüfe, ob die GitHub-Gruppe exakt die freigegebenen privaten Repositories enthält. Vergleiche den **Namen** der Gruppe im Workflow mit der ausgewählten Gruppe in **Controller setup**. Prüfe im Agent-Log das lokale Image, Ressourcen und JIT-Start. |
 | Der erwartete Job und der gestartete Job unterscheiden sich | Vergleiche die erwartete und tatsächliche Job-ID im Dashboard. GitHub entscheidet, welcher passende Job den Runner erhält. [Architektur und Jobablauf](Architektur-und-Jobablauf) |
 | Bereinigung oder Startstatus bleibt unklar | Host zunächst drainen und Reservierung, GitHub-Runner, Agent-Log und den tatsächlichen Prozess bzw. Containerzustand prüfen. Ein gesperrter Slot kann bedeuten, dass der Agent eine saubere Beendigung noch nicht nachweisen konnte. Vor Freigabe den tatsächlichen Zustand klären. |
 
@@ -12,11 +18,11 @@
 
 ## Webhooks, REST und Agent-Verbindung
 
-- `401 invalid webhook signature` im Webhook bedeutet, dass die Signaturprüfung fehlgeschlagen ist. Vergleiche das Secret der App mit der referenzierten Datei. Prüfe, dass der Reverse-Proxy den ursprünglichen Request-Body und `X-Hub-Signature-256` unverändert durchreicht.
-- `403` beim Webhook bedeutet, dass Projektkonfiguration und Absender auseinanderliegen können. Prüfe App-Namen, Installations-ID, Organisation und Repository-ID. `404` weist bei erreichbarem Webhook-Dienst auf URL, Methode oder App-Namen hin.
+- `401 invalid webhook signature` im Webhook bedeutet, dass die Signaturprüfung fehlgeschlagen ist. Prüfe, ob das Secret in GitHub mit dem beim Import hinterlegten Wert übereinstimmt. Prüfe, dass der Reverse-Proxy den ursprünglichen Request-Body und `X-Hub-Signature-256` unverändert durchreicht.
+- `403` beim Webhook bedeutet, dass Projektkonfiguration und Absender auseinanderliegen können. Prüfe die App in der Webhook-URL sowie die ausgewählte Organisation und Repository-Freigabe. `404` weist bei erreichbarem Webhook-Dienst auf URL, Methode oder App-Namen hin.
 - Bei `401` oder `403` von der GitHub-API prüfe in **Administration** die Verbindung, den App-Schlüssel, die Client-ID, den Installationszugriff und die tatsächlich gewährten Berechtigungen.
-- Bei Agent-TLS-Fehlern vergleiche die Agent-Origin mit dem Zertifikat-SAN und die kopierte CA-Datei mit der Controller-CA. Prüfe Port `8443` und ob TLS direkt beim Controller endet. Das Agent-Zertifikat wird vom Controller geprüft.
-- Hängt die Anmeldung auf **pending approval**, vergleiche den Fingerprint und genehmige den korrekten Host. Bei einer abgelaufenen Einladung erstelle eine frische. Bei einem zuvor angemeldeten Agent achte darauf, dass der Dienst mit seinem ursprünglichen Zustandsverzeichnis startet.
+- Bei Agent-TLS-Fehlern vergleiche **Private agent address** mit der Adresse aus dem Bundle. Prüfe die Erreichbarkeit des veröffentlichten Compose-Ports vom Agent-Host aus und verwende das CA-Zertifikat aus dem Bundle desselben Controllers. Agent-TLS endet direkt beim Controller. [Controller-Netzwerk](Controller-installieren#netzwerk-in-der-weboberfläche-einstellen)
+- Hängt die Anmeldung auf **pending approval**, vergleiche den Fingerprint und genehmige den korrekten Host. Bei einer abgelaufenen Einladung für einen noch nicht angemeldeten Host lade in **Runner hosts** ein neues Bundle herunter. Ersetze bei einem bereits installierten Dienst dessen Einladungsdatei mit denselben Dateirechten und starte den Dienst erneut. Bei einem zuvor angemeldeten Agent achte darauf, dass der Dienst mit seinem ursprünglichen Zustandsverzeichnis startet.
 
 ## Docker, Android und macOS
 
@@ -34,7 +40,7 @@ Unterscheide RAM-Mangel von vollem Datenträger. Ein Job kann trotz freier CPU i
 
 | Komponente | Zugriff |
 | --- | --- |
-| Controller | `docker compose -f compose.controller.yaml -f compose.pilot.yaml logs --tail=100 runrs-runr-controller` oder `/state/logs/controller.jsonl` im Container. |
+| Controller | `docker compose -f compose.controller.yaml logs --tail=100 runrs-runr-controller` oder `/state/logs/controller.jsonl` im Container. |
 | Linux-Agent | `sudo journalctl -u runrs-runr-agent.service -n 100 --no-pager` oder die rotierenden JSON-Logs unter `/var/lib/runrs-runr/logs/`. |
 | macOS-Agent | `launchd.out.log`, `launchd.err.log` und `logs/agent.jsonl` unter `/private/var/lib/runrs-runr-macos/state/`. |
 | GitHub | Workflow-Joblog, App-Webhook-Zustellungen und die Runner-Ansicht der Organisation. |

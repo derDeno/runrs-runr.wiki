@@ -5,8 +5,8 @@
 
 **Einrichtung**
 
-- [GitHub-App und Workflows](GitHub-App-und-Workflows)
 - [Controller installieren](Controller-installieren)
+- [GitHub-App und Workflows](GitHub-App-und-Workflows)
 - [Linux-Agent installieren](Linux-Agent-installieren)
 - [macOS-Agent installieren](macOS-Agent-installieren)
 - [Runner-Profile](Runner-Profile)
