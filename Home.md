@@ -4,7 +4,7 @@ runrs-runr betreibt GitHub-Actions-Runner auf eigenen Linux- und macOS-Hosts. Ei
 
 ## Inbetriebnahme
 
-1. [Controller installieren](Controller-installieren). Starte das veröffentlichte Image mit einem Port und einem persistenten Volume. Lege das Admin-Konto innerhalb von 15 Minuten im Browser an.
+1. [Controller installieren](Controller-installieren). Starte das veröffentlichte Image mit einem Port und einem persistenten Volume. Öffne innerhalb von 15 Minuten den Einrichtungsassistenten und lege das Admin-Konto an.
 2. [GitHub verbinden](GitHub-App-und-Workflows). Wähle im Controller die Organisationen, privaten Repositories und Runner-Gruppen aus.
 3. [Runner-Profil wählen](Runner-Profile) und in der Weboberfläche einen Host anlegen. Installiere den [Linux-Agent](Linux-Agent-installieren) oder [macOS-Agent](macOS-Agent-installieren) mit dem heruntergeladenen Paket.
 4. Bestätige den Host, aktiviere die Jobstarts und führe einen [manuellen Test-Workflow](GitHub-App-und-Workflows#einen-job-manuell-ausprobieren) aus.

@@ -14,16 +14,21 @@ Der Standard-Tag ist `:dev`. Für einen festen Stand setze `RUNRS_RUNR_TAG`, zum
 
 ## Admin-Konto im 15-Minuten-Fenster anlegen
 
-1. Lies den Einmalcode auf dem Docker-Host aus:
+1. Lass den Port für die Ersteinrichtung auf Loopback. Öffne `http://localhost:8082/` auf dem Docker-Host oder über einen SSH-Tunnel. Der Standard-Port lässt sich mit `ssh -N -L 8082:127.0.0.1:8082 BENUTZER@CONTROLLER-HOST` weiterleiten.
+2. Der Assistent öffnet sich direkt. Setze das Passwort für `admin` mit mindestens **sechs Zeichen** und bestätige es. Melde dich anschließend an und öffne **Controller setup**.
 
-   ```sh
-   docker compose -f compose.controller.yaml exec -T runrs-runr-controller cat /state/.setup-code
-   ```
+Die **15 Minuten zählen ab dem Start** des Controllers mit einem noch nicht eingerichteten Volume. Läuft das Fenster vorher ab, öffnet `docker compose -f compose.controller.yaml restart runrs-runr-controller` ein neues. Nach Anlegen des Kontos führt die Startseite auch nach einem Neustart zur Anmeldung. Die übrigen Einstellungen sind nach Anmeldung jederzeit verfügbar.
 
-2. Öffne `http://localhost:8082/` auf dem Docker-Host oder über einen SSH-Tunnel. Der Standard-Port lässt sich beispielsweise mit `ssh -N -L 8082:127.0.0.1:8082 BENUTZER@CONTROLLER-HOST` weiterleiten. Bei abweichendem Port oder Bind-Adresse passe das Tunnelziel entsprechend an.
-3. Gib den Einmalcode ein und setze das Passwort für `admin`. Das Passwort braucht mindestens 12 Zeichen. Melde dich anschließend an und öffne **Controller setup**.
+<details>
+<summary>Älterer Dev-Build zeigt „One-time setup code“</summary>
 
-Die **15 Minuten zählen ab dem Start** des Controllers mit einem noch nicht eingerichteten Volume. Läuft das Fenster vor dem Anlegen des Kontos ab, starte den Dienst mit `docker compose -f compose.controller.yaml restart runrs-runr-controller` neu und lies den neuen Code aus. Nach Anlegen des Kontos bleibt das Erststartformular auch über Neustarts geschlossen. Die übrigen Einstellungen sind nach Anmeldung jederzeit verfügbar.
+Der veröffentlichte Build `0.1.0-dev-gb677df48cb9f` fordert beim Erststart einen Code und mindestens zwölf Passwortzeichen. Falls dein Formular dieses Feld zeigt, lies den Code auf dem Docker-Host aus. Nach Ablauf des Fensters starte den Controller neu und lies den neuen Code aus.
+
+```sh
+docker compose -f compose.controller.yaml exec -T runrs-runr-controller cat /state/.setup-code
+```
+
+</details>
 
 ## Netzwerk in der Weboberfläche einstellen
 
@@ -35,7 +40,7 @@ Unter **Controller setup → Network** trägst du je nach Einsatz die folgenden 
 | **Public webhook address** | `https://hooks.example.net` | Der öffentliche HTTPS-Reverse-Proxy reicht `POST /webhooks/github/*` an den **HTTP**-Port des Controllers durch. Trage hier die Origin ohne Pfad ein. Die konkrete URL pro App zeigt die Oberfläche nach dem Verbinden an. |
 | **Private admin HTTPS address** | `https://ci-admin.example.net` | Optional für einen privaten HTTPS-Reverse-Proxy vor Dashboard und Admin-Oberfläche. Der Proxy verbindet sich per HTTP zum Controller und erhält den ursprünglichen `Host`-Header. Der lokale SSH-Zugang bleibt eine Option. |
 
-Für Agenten auf anderen Rechnern muss der veröffentlichte Port von deren Netz aus erreichbar sein. Binde ihn dafür an eine erreichbare private Schnittstelle oder veröffentliche ihn mit passenden Firewall-Regeln. Bei einem Proxy für die Agent-Schnittstelle muss Agent-TLS bis zum Controller durchgereicht werden. Der öffentliche GitHub-Webhook hat seine eigene HTTPS-Origin. Der REST-Abgleich kann schon über ausgehendes HTTPS funktionieren, während du die öffentliche Webhook-Route einrichtest.
+Sobald das Admin-Konto angelegt ist, kannst du den Port für Agenten auf anderen Rechnern erreichbar machen. Binde ihn an eine erreichbare private Schnittstelle oder veröffentliche ihn mit passenden Firewall-Regeln. Bei einem Proxy für die Agent-Schnittstelle muss Agent-TLS bis zum Controller durchgereicht werden. Der öffentliche GitHub-Webhook hat seine eigene HTTPS-Origin. Der REST-Abgleich kann schon über ausgehendes HTTPS funktionieren, während du die öffentliche Webhook-Route einrichtest.
 
 Unter **Parallel jobs per Linux host** wählst du einen oder zwei Slots. Mit einem Slot kannst du den ersten Host über mehrere Organisationen hinweg nutzen. Die Budgets pro Profil stehen unter **Resource budgets**. [Caches und Ressourcen](Caches-und-Ressourcen)
 

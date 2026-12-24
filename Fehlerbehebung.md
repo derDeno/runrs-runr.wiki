@@ -1,6 +1,7 @@
 ## Ersteinrichtung und Netzwerk
 
-- **Setup window closed.** Solange noch kein Admin-Konto angelegt wurde, starte den Controller neu und lies den frischen Code mit `docker compose -f compose.controller.yaml exec -T runrs-runr-controller cat /state/.setup-code` aus. Das Fenster läuft 15 Minuten ab Controller-Start. Bei einem bereits eingerichteten Volume führt die Startseite zur Anmeldung.
+- **Setup window closed.** Solange noch kein Admin-Konto angelegt wurde, öffnet `docker compose -f compose.controller.yaml restart runrs-runr-controller` ein neues 15-Minuten-Fenster. Öffne danach die Startseite erneut. Bei einem bereits eingerichteten Volume führt sie zur Anmeldung.
+- **Das Formular verlangt einen Einmalcode oder zwölf Passwortzeichen.** Prüfe, ob du den älteren Controller-Build verwendest. [Erststart und Versionshinweis](Controller-installieren#admin-konto-im-15-minuten-fenster-anlegen)
 - **Setup-Seite lässt sich vom eigenen Rechner nicht öffnen.** Öffne sie lokal auf dem Docker-Host oder via SSH-Tunnel mit `http://localhost:8082/`. Prüfe bei abweichendem Port den veröffentlichten Port in Compose. Nach der Einrichtung kannst du einen privaten HTTPS-Zugang in **Controller setup → Network** setzen.
 - **Controller kann seinen Zustand nicht speichern.** Bei einem Bind Mount prüfe den Schreibzugriff des Container-Benutzers (UID `10001` bei Standard-Docker-Mapping) auf `/state`. [Controller installieren](Controller-installieren)
 
@@ -17,6 +18,8 @@
 [GitHub-App und Workflows](GitHub-App-und-Workflows) · [Caches und Ressourcen](Caches-und-Ressourcen)
 
 ## Webhooks, REST und Agent-Verbindung
+
+Die Einladung zur Agent-Anmeldung ist 15 Minuten gültig. Sie gehört zum Host-Bundle und ist vom Erststart des Controllers unabhängig.
 
 - `401 invalid webhook signature` im Webhook bedeutet, dass die Signaturprüfung fehlgeschlagen ist. Prüfe, ob das Secret in GitHub mit dem beim Import hinterlegten Wert übereinstimmt. Prüfe, dass der Reverse-Proxy den ursprünglichen Request-Body und `X-Hub-Signature-256` unverändert durchreicht.
 - `403` beim Webhook bedeutet, dass Projektkonfiguration und Absender auseinanderliegen können. Prüfe die App in der Webhook-URL sowie die ausgewählte Organisation und Repository-Freigabe. `404` weist bei erreichbarem Webhook-Dienst auf URL, Methode oder App-Namen hin.
